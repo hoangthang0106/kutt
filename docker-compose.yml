@@ -1,14 +1,33 @@
+# Kutt - Docker host 192.168.20.194, access port 18900.
+# Run: bash install.sh (creates the local .env with a random JWT secret).
+name: kutt
+
 services:
   server:
     build:
       context: .
-    volumes:
-       - db_data_sqlite:/var/lib/kutt
-       - custom:/kutt/custom
-    environment:
-      DB_FILENAME: "/var/lib/kutt/data.sqlite"
+    container_name: kutt
+    restart: unless-stopped
     ports:
-      - 3000:3000
+      - "18900:3000"
+    environment:
+      PORT: "3000"
+      SITE_NAME: "Kutt"
+      DEFAULT_DOMAIN: "${KUTT_DOMAIN:-192.168.20.194:18900}"
+      JWT_SECRET: "${JWT_SECRET:?Run bash install.sh to create the secret}"
+      DB_CLIENT: "better-sqlite3"
+      DB_FILENAME: "/var/lib/kutt/data.sqlite"
+      REDIS_ENABLED: "false"
+      DISALLOW_REGISTRATION: "true"
+      DISALLOW_ANONYMOUS_LINKS: "true"
+      MAIL_ENABLED: "false"
+      TRUST_PROXY: "false"
+      ENABLE_RATE_LIMIT: "true"
+      KUTT_FORCE_HTTP: "true"
+    volumes:
+      - db_data_sqlite:/var/lib/kutt
+      - custom:/kutt/custom
+
 volumes:
   db_data_sqlite:
   custom:
