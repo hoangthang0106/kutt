@@ -1,5 +1,6 @@
-# Kutt - Docker host 192.168.20.194, access port 18900.
-# Run: bash install.sh (creates the local .env with a random JWT secret).
+# Docker / Portainer Git Stack for Kutt (LAN defaults)
+# Direct Portainer deploy: Git repository, branch main, compose path docker-compose.yml.
+# JWT secret is generated automatically and persisted inside db_data_sqlite volume.
 name: kutt
 
 services:
@@ -8,22 +9,23 @@ services:
       context: .
     container_name: kutt
     restart: unless-stopped
+    command: ["/bin/sh", "/kutt/docker-entrypoint.sh"]
     ports:
       - "18900:3000"
     environment:
       PORT: "3000"
-      SITE_NAME: "Kutt"
+      SITE_NAME: "${KUTT_SITE_NAME:-Kutt}"
       DEFAULT_DOMAIN: "${KUTT_DOMAIN:-192.168.20.194:18900}"
-      JWT_SECRET: "${JWT_SECRET:?Run bash install.sh to create the secret}"
+      JWT_SECRET_FILE: "/var/lib/kutt/jwt_secret"
       DB_CLIENT: "better-sqlite3"
       DB_FILENAME: "/var/lib/kutt/data.sqlite"
       REDIS_ENABLED: "false"
       DISALLOW_REGISTRATION: "true"
       DISALLOW_ANONYMOUS_LINKS: "true"
       MAIL_ENABLED: "false"
-      TRUST_PROXY: "false"
+      TRUST_PROXY: "${KUTT_TRUST_PROXY:-false}"
       ENABLE_RATE_LIMIT: "true"
-      KUTT_FORCE_HTTP: "true"
+      KUTT_FORCE_HTTP: "${KUTT_FORCE_HTTP:-true}"
     volumes:
       - db_data_sqlite:/var/lib/kutt
       - custom:/kutt/custom
