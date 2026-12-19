@@ -12,6 +12,9 @@ const knexUtils = require("./knex");
 const knex = require("../knex");
 const env = require("../env");
 
+// Local HTTP mode: for deployments without a TLS reverse proxy.
+const forceHTTP = process.env.KUTT_FORCE_HTTP === "true";
+
 const nanoid = customAlphabet(env.LINK_CUSTOM_ALPHABET, env.LINK_LENGTH);
 
 class CustomError extends Error {
@@ -51,13 +54,13 @@ function setToken(res, token) {
   res.cookie("token", token, {
     maxAge: 1000 * 60 * 60 * 24 * 7, // expire after seven days
     httpOnly: true,
-    secure: env.isProd,
+    secure: env.isProd && !forceHTTP,
     sameSite: "Lax"
   });
 }
 
 function deleteCurrentToken(res) {
-  res.clearCookie("token", { httpOnly: true, secure: env.isProd });
+  res.clearCookie("token", { httpOnly: true, secure: env.isProd && !forceHTTP });
 }
 
 function generateRandomPassword() {
@@ -81,12 +84,12 @@ function addProtocol(url) {
 }
 
 function getSiteURL() {
-  const protocol = !env.isDev ? "https://" : "http://";
+  const protocol = forceHTTP ? "http://" : (!env.isDev ? "https://" : "http://");
   return `${protocol}${env.DEFAULT_DOMAIN}`;
 }
 
 function getShortURL(address, domain) {
-  const protocol = (env.CUSTOM_DOMAIN_USE_HTTPS || !domain) && !env.isDev ? "https://" : "http://";
+  const protocol = forceHTTP ? "http://" : ((env.CUSTOM_DOMAIN_USE_HTTPS || !domain) && !env.isDev ? "https://" : "http://");
   const link = `${domain || env.DEFAULT_DOMAIN}/${address}`;
   const url = `${protocol}${link}`;
   return { address, link, url };
